@@ -1,0 +1,718 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HealthTrack | Patient Symptom Tracker</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --background: #f4f7fb;
+            --surface: #ffffff;
+            --text: #172033;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --success: #15803d;
+            --danger: #dc2626;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 20px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .brand {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .brand span {
+            color: var(--text);
+        }
+
+        .status {
+            font-size: 13px;
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        main {
+            width: 88%;
+            max-width: 1200px;
+            margin: 35px auto;
+        }
+
+        .welcome {
+            margin-bottom: 25px;
+        }
+
+        .welcome h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .welcome p {
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr 1.4fr;
+            gap: 22px;
+            align-items: start;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+            margin-bottom: 22px;
+        }
+
+        .card h2 {
+            font-size: 19px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 17px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            font-size: 14px;
+            font-family: inherit;
+            outline: none;
+        }
+
+        input:focus, textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 90px;
+        }
+
+        .severity-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .severity-value {
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        input[type="range"] {
+            padding: 0;
+            accent-color: var(--primary);
+            box-shadow: none;
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: var(--primary-dark);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .submit-button {
+            width: 100%;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-row input {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .message {
+            display: none;
+            padding: 12px;
+            margin-top: 15px;
+            border-radius: 7px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .message.success {
+            display: block;
+            color: var(--success);
+            background: #f0fdf4;
+        }
+
+        .message.error {
+            display: block;
+            color: var(--danger);
+            background: #fef2f2;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            min-width: 450px;
+        }
+
+        th, td {
+            padding: 13px 10px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            color: var(--muted);
+            background: #f8fafc;
+        }
+
+        .severity-badge {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-weight: 600;
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .empty-state {
+            color: var(--muted);
+            text-align: center;
+            padding: 25px 10px;
+            font-size: 14px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 260px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        @media (max-width: 800px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            main {
+                width: 92%;
+            }
+
+            header {
+                padding: 18px 4%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .search-row {
+                flex-direction: column;
+            }
+
+            .welcome h1 {
+                font-size: 23px;
+            }
+
+            .card {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">Health<span>Track</span></div>
+    <div class="status" id="apiStatus">● Checking API...</div>
+</header>
+
+<main>
+
+    <section class="welcome">
+        <h1>Patient Symptom Tracker</h1>
+        <p>Record symptoms, monitor severity, and review patient history.</p>
+    </section>
+
+    <div class="layout">
+
+        <section class="card">
+            <h2>Record a Symptom</h2>
+
+            <form id="symptomForm">
+
+                <div class="form-group">
+                    <label for="patientId">Patient ID</label>
+                    <input
+                        type="text"
+                        id="patientId"
+                        maxlength="50"
+                        placeholder="Enter patient ID"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Symptom Description</label>
+                    <textarea
+                        id="description"
+                        maxlength="500"
+                        placeholder="Describe the symptom..."
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="form-group">
+                    <div class="severity-heading">
+                        <label for="severity">Severity (1–10)</label>
+                        <span class="severity-value" id="severityValue">5/10</span>
+                    </div>
+
+                    <input
+                        type="range"
+                        id="severity"
+                        min="1"
+                        max="10"
+                        value="5"
+                    >
+                </div>
+
+                <button type="submit" class="submit-button" id="submitButton">
+                    Submit Symptom
+                </button>
+
+                <div class="message" id="formMessage" role="status"></div>
+
+            </form>
+        </section>
+
+        <section>
+
+            <div class="card">
+                <h2>Patient History</h2>
+
+                <div class="search-row">
+                    <input
+                        type="text"
+                        id="searchPatientId"
+                        maxlength="50"
+                        placeholder="Enter patient ID"
+                    >
+                    <button type="button" id="searchButton">
+                        Search
+                    </button>
+                </div>
+
+                <div class="message" id="historyMessage" role="status"></div>
+
+                <div class="table-wrapper" style="margin-top: 18px;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date & Time</th>
+                                <th>Symptom</th>
+                                <th>Severity</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="historyTable">
+                            <tr>
+                                <td colspan="3" class="empty-state">
+                                    Search for a patient to view history.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Symptom Severity Trend</h2>
+
+                <div class="chart-container">
+                    <canvas id="severityChart"></canvas>
+                </div>
+
+                <p class="empty-state" id="chartMessage">
+                    Search for a patient to view severity trends.
+                </p>
+            </div>
+
+        </section>
+
+    </div>
+
+</main>
+
+<footer>
+    HealthTrack | Patient Symptom Tracking Application
+</footer>
+
+<script>
+    const symptomForm = document.getElementById("symptomForm");
+    const patientIdInput = document.getElementById("patientId");
+    const descriptionInput = document.getElementById("description");
+    const severityInput = document.getElementById("severity");
+    const severityValue = document.getElementById("severityValue");
+    const submitButton = document.getElementById("submitButton");
+
+    const formMessage = document.getElementById("formMessage");
+    const historyMessage = document.getElementById("historyMessage");
+    const historyTable = document.getElementById("historyTable");
+
+    const searchPatientId = document.getElementById("searchPatientId");
+    const searchButton = document.getElementById("searchButton");
+
+    const apiStatus = document.getElementById("apiStatus");
+    const chartMessage = document.getElementById("chartMessage");
+
+    let severityChart = null;
+
+    function showMessage(element, message, type) {
+        element.textContent = message;
+        element.className = "message " + type;
+    }
+
+    function clearMessage(element) {
+        element.textContent = "";
+        element.className = "message";
+    }
+
+    function formatTimestamp(timestamp) {
+        const date = new Date(timestamp);
+
+        if (Number.isNaN(date.getTime())) {
+            return timestamp;
+        }
+
+        return date.toLocaleString();
+    }
+
+    async function checkApiStatus() {
+        try {
+            const response = await fetch("/health");
+
+            if (!response.ok) {
+                throw new Error("API unavailable");
+            }
+
+            apiStatus.textContent = "● API Connected";
+            apiStatus.style.color = "#15803d";
+
+        } catch (error) {
+            apiStatus.textContent = "● API Disconnected";
+            apiStatus.style.color = "#dc2626";
+        }
+    }
+
+    severityInput.addEventListener("input", () => {
+        severityValue.textContent = severityInput.value + "/10";
+    });
+
+    symptomForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        clearMessage(formMessage);
+
+        const patientId = patientIdInput.value.trim();
+        const description = descriptionInput.value.trim();
+        const severity = Number(severityInput.value);
+
+        if (!patientId || !description) {
+            showMessage(
+                formMessage,
+                "Please enter a patient ID and symptom description.",
+                "error"
+            );
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Submitting...";
+
+        try {
+            const response = await fetch("/symptoms", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    patient_id: patientId,
+                    symptom_description: description,
+                    severity: severity
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                const detail = Array.isArray(result.detail)
+                    ? result.detail.map(error => error.msg).join(", ")
+                    : result.detail || "Unable to submit symptom.";
+
+                throw new Error(detail);
+            }
+
+            showMessage(
+                formMessage,
+                "Symptom recorded successfully! Record ID: " + result.id,
+                "success"
+            );
+
+            descriptionInput.value = "";
+            severityInput.value = 5;
+            severityValue.textContent = "5/10";
+
+            searchPatientId.value = patientId;
+
+            await loadPatientHistory(patientId);
+
+        } catch (error) {
+            showMessage(
+                formMessage,
+                error.message || "Network error. Please try again.",
+                "error"
+            );
+
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Submit Symptom";
+        }
+    });
+
+    async function loadPatientHistory(patientId) {
+        clearMessage(historyMessage);
+
+        if (!patientId) {
+            showMessage(
+                historyMessage,
+                "Please enter a patient ID.",
+                "error"
+            );
+            return;
+        }
+
+        historyTable.innerHTML = `
+            <tr>
+                <td colspan="3" class="empty-state">Loading history...</td>
+            </tr>
+        `;
+
+        try {
+            const response = await fetch(
+                "/symptoms/" + encodeURIComponent(patientId)
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(result.detail || "Unable to retrieve history.");
+            }
+
+            historyTable.innerHTML = "";
+
+            if (result.length === 0) {
+                historyTable.innerHTML = `
+                    <tr>
+                        <td colspan="3" class="empty-state">
+                            No symptom records found for this patient.
+                        </td>
+                    </tr>
+                `;
+
+                updateChart([]);
+                return;
+            }
+
+            result.forEach(record => {
+                const row = document.createElement("tr");
+
+                const dateCell = document.createElement("td");
+                dateCell.textContent = formatTimestamp(record.timestamp);
+
+                const symptomCell = document.createElement("td");
+                symptomCell.textContent = record.symptom_description;
+
+                const severityCell = document.createElement("td");
+                const badge = document.createElement("span");
+
+                badge.className = "severity-badge";
+                badge.textContent = record.severity + "/10";
+
+                severityCell.appendChild(badge);
+
+                row.append(dateCell, symptomCell, severityCell);
+                historyTable.appendChild(row);
+            });
+
+            updateChart(result);
+
+        } catch (error) {
+            historyTable.innerHTML = `
+                <tr>
+                    <td colspan="3" class="empty-state">
+                        Unable to load patient history.
+                    </td>
+                </tr>
+            `;
+
+            updateChart([]);
+
+            showMessage(
+                historyMessage,
+                error.message || "Network error. Please try again.",
+                "error"
+            );
+        }
+    }
+
+    searchButton.addEventListener("click", () => {
+        const patientId = searchPatientId.value.trim();
+        loadPatientHistory(patientId);
+    });
+
+    searchPatientId.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            loadPatientHistory(searchPatientId.value.trim());
+        }
+    });
+
+    function updateChart(records) {
+        if (severityChart) {
+            severityChart.destroy();
+            severityChart = null;
+        }
+
+        if (!window.Chart) {
+            chartMessage.textContent =
+                "Chart library unavailable. Check your internet connection.";
+            return;
+        }
+
+        if (records.length === 0) {
+            chartMessage.style.display = "block";
+            chartMessage.textContent =
+                "No severity data available for this patient.";
+            return;
+        }
+
+        chartMessage.style.display = "none";
+
+        const labels = records.map((record, index) => {
+            return "Entry " + (index + 1);
+        });
+
+        const values = records.map(record => record.severity);
+
+        severityChart = new Chart(
+            document.getElementById("severityChart"),
+            {
+                type: "line",
+
+                data: {
+                    labels: labels,
+
+                    datasets: [{
+                        label: "Symptom Severity",
+                        data: values,
+                        borderColor: "#2563eb",
+                        backgroundColor: "rgba(37, 99, 235, 0.12)",
+                        fill: true,
+                        tension: 0.3,
+                        pointRadius: 5
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    scales: {
+                        y: {
+                            min: 1,
+                            max: 10,
+                            ticks: {
+                                stepSize: 1
+                            },
+                            title: {
+                                display: true,
+                                text: "Severity (1–10)"
+                            }
+                        }
+                    }
+                }
+            }
+        );
+    }
+
+    checkApiStatus();
+</script>
+
+</body>
+</html>
