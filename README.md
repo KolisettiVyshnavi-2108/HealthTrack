@@ -55,7 +55,7 @@ HealthTrack/
 ├── requirements.txt
 ├── .gitignore
 ├── README.md
-└── healthtrack.db
+└── 
 ```
 
 The SQLite database file is generated locally and excluded from Git tracking.
@@ -168,11 +168,9 @@ Returns symptom records belonging to the specified patient, ordered by timestamp
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_PUBLIC_GITHUB_REPOSITORY_URL>
+git clone https://github.com/KolisettiVyshnavi-2108/HealthTrack.git
 cd HealthTrack
 ```
-
-Replace the placeholder with the actual public repository URL after publishing.
 
 ### 2. Create a virtual environment
 
